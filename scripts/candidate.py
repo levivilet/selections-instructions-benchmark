@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import tempfile
@@ -180,9 +181,14 @@ CSS_DEDUP_REPLACEMENT = """const addCssStyleSheet = (id, text) => {
 """
 
 
+# Bundlers renumber module-local helpers (set$6 in v0.127.x, set$7 in v0.130.8), so an
+# already-shipped implementation is recognized with any numeric suffix. Everything else must match exactly.
+CSS_DEDUP_SHIPPED = re.compile(re.sub(r'\\\$\d+', lambda _: r'\$\d+', re.escape(CSS_DEDUP_REPLACEMENT)))
+
+
 def css_dedup_renderer(content):
     anchor_count = content.count(CSS_DEDUP_ANCHOR)
-    replacement_count = content.count(CSS_DEDUP_REPLACEMENT)
+    replacement_count = len(CSS_DEDUP_SHIPPED.findall(content))
     if anchor_count == 1 and replacement_count == 0:
         return content.replace(CSS_DEDUP_ANCHOR, CSS_DEDUP_REPLACEMENT)
     if anchor_count == 0 and replacement_count == 1:

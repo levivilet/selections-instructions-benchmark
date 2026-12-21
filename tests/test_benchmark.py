@@ -225,6 +225,18 @@ class BenchmarkTest(unittest.TestCase):
                 candidate.css_dedup_renderer(source)
         self.assertEqual(candidate.css_dedup_renderer(candidate.CSS_DEDUP_ANCHOR), candidate.CSS_DEDUP_REPLACEMENT)
         self.assertEqual(candidate.css_dedup_renderer(candidate.CSS_DEDUP_REPLACEMENT), candidate.CSS_DEDUP_REPLACEMENT)
+        # LVCE v0.130.8 ships the same implementation with renumbered bundler helpers.
+        renumbered = candidate.CSS_DEDUP_REPLACEMENT.replace('set$6(', 'set$7(')
+        self.assertNotEqual(renumbered, candidate.CSS_DEDUP_REPLACEMENT)
+        self.assertEqual(candidate.css_dedup_renderer(renumbered), renumbered)
+        for source in [
+            renumbered * 2,
+            candidate.CSS_DEDUP_ANCHOR + renumbered,
+            renumbered.replace('getText(id) !== text', 'true'),
+            renumbered.replace('set$7(', 'setSheet('),
+        ]:
+            with self.assertRaisesRegex(RuntimeError, 'expected one pinned CSS'):
+                candidate.css_dedup_renderer(source)
 
     def test_main_area_probe_accepts_old_and_already_patched_workers_only(self):
         old = candidate.MAIN_AREA_CSS_ANCHOR + '\n' + candidate.MAIN_AREA_EMPTY_ANCHOR
